@@ -221,9 +221,15 @@ def _dist_info_files(whl_zip):
         m = re.match(r"[^/\\]+-[^/\\]+\.dist-info/", path)
         if m:
             res.append(path)
-    if res:
-        return res
-    raise Exception("No .dist-info folder found in wheel")
+    if not res:
+        raise Exception("No .dist-info folder found in wheel")
+    dist_info_dirs = {p.split("/")[0] for p in res}
+    if len(dist_info_dirs) > 1:
+        raise Exception(
+            "Multiple .dist-info directories found in wheel: "
+            + ", ".join(sorted(dist_info_dirs))
+        )
+    return res
 
 
 def _get_wheel_metadata_from_wheel(whl_basename, metadata_directory, config_settings):
