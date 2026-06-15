@@ -217,10 +217,17 @@ WHEEL_BUILT_MARKER = "PYPROJECT_HOOKS_ALREADY_BUILT_WHEEL"
 def _dist_info_files(whl_zip):
     """Identify the .dist-info folder inside a wheel ZipFile."""
     res = []
+    roots = set()
     for path in whl_zip.namelist():
         m = re.match(r"[^/\\]+-[^/\\]+\.dist-info/", path)
         if m:
             res.append(path)
+            roots.add(path.split("/")[0])
+    if len(roots) > 1:
+        raise Exception(
+            "Multiple .dist-info folders found in wheel: "
+            + ", ".join(sorted(roots))
+        )
     if res:
         return res
     raise Exception("No .dist-info folder found in wheel")
@@ -248,11 +255,10 @@ def _find_already_built_wheel(metadata_directory):
     """Check for a wheel already built during the get_wheel_metadata hook."""
     if not metadata_directory:
         return None
-    metadata_parent = os.path.dirname(metadata_directory)
-    if not os.path.isfile(pjoin(metadata_parent, WHEEL_BUILT_MARKER)):
+    if not os.path.isfile(pjoin(metadata_directory, WHEEL_BUILT_MARKER)):
         return None
 
-    whl_files = glob(os.path.join(metadata_parent, "*.whl"))
+    whl_files = glob(os.path.join(metadata_directory, "*.whl"))
     if not whl_files:
         print("Found wheel built marker, but no .whl files")
         return None
